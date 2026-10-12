@@ -39,10 +39,15 @@ def make_external_id(raw: RawJob) -> str:
     return f"hash:{digest}"
 
 
+def fingerprint(title: str, company: str) -> str:
+    key = "|".join(canonical(p) for p in (title, company))
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()[:24]
+
+
 def content_fingerprint(raw: RawJob) -> str:
-    """Source-independent key, used to catch the same job arriving from two boards."""
-    fingerprint = "|".join(canonical(p) for p in (raw.title, raw.company))
-    return hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()[:24]
+    """Source-independent key, used to catch the same job arriving from two
+    boards, or from one board under a new id on another day."""
+    return fingerprint(raw.title, raw.company)
 
 
 def _as_utc(value: datetime | None) -> datetime | None:
@@ -57,6 +62,7 @@ def to_job(raw: RawJob) -> Job:
     now = datetime.now(timezone.utc)
     return Job(
         external_id=make_external_id(raw),
+        fingerprint=content_fingerprint(raw),
         source=raw.source,
         title=raw.title.strip()[:500],
         company=(raw.company or "").strip()[:250],

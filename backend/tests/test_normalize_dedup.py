@@ -59,6 +59,17 @@ def test_same_job_from_two_sources_collapses(db):
     assert len(result.new_jobs) == 1
 
 
+def test_reissued_source_id_is_still_a_duplicate_next_run(db):
+    """JSearch hands the same posting a new job_id from one day to the next."""
+    store_new_jobs(db, [raw(source="jsearch", source_id="day-one-id")])
+    second = store_new_jobs(
+        db, [raw(source="jsearch", source_id="day-two-id", title="Backend Developer (w/m/d)")]
+    )
+    assert second.new_jobs == []
+    assert second.duplicates == 1
+    assert db.query(Job).count() == 1
+
+
 def test_every_new_job_gets_an_application_row(db):
     store_new_jobs(db, [raw()])
     assert db.query(Application).count() == 1

@@ -34,12 +34,13 @@ def store_new_jobs(db: Session, raws: list[RawJob], *, run_id: int | None = None
 
     # Collapse duplicates inside this batch first (two sources, one job).
     batch: dict[str, RawJob] = {}
-    batch_fingerprints: set[str] = set()
+    batch_fingerprints: dict[str, str] = {}  # external_id -> fingerprint
+    seen_fingerprints: set[str] = set()
     in_batch_dupes = 0
     for raw in raws:
         external_id = make_external_id(raw)
         fingerprint = content_fingerprint(raw)
-        if external_id in batch or fingerprint in batch_fingerprints:
+        if external_id in batch or fingerprint in seen_fingerprints:
             in_batch_dupes += 1
             # Keep whichever version carries a real description.
             existing = batch.get(external_id)
@@ -47,20 +48,28 @@ def store_new_jobs(db: Session, raws: list[RawJob], *, run_id: int | None = None
                 batch[external_id] = raw
             continue
         batch[external_id] = raw
-        batch_fingerprints.add(fingerprint)
+        batch_fingerprints[external_id] = fingerprint
+        seen_fingerprints.add(fingerprint)
 
-    known = set(
-        db.execute(select(Job.external_id).where(Job.external_id.in_(list(batch)))).scalars().all()
-    )
+    # A posting is known by its id or, when the source reissued the id (JSearch
+    # does, day to day), by its title+company fingerprint.
+    seen_before = db.execute(
+        select(Job).where(
+            Job.external_id.in_(list(batch)) | Job.fingerprint.in_(list(seen_fingerprints))
+        )
+    ).scalars().all()
+    known_ids = {job.external_id for job in seen_before}
+    known_fingerprints = {job.fingerprint for job in seen_before if job.fingerprint}
 
     now = datetime.now(timezone.utc)
-    if known:
-        for job in db.execute(select(Job).where(Job.external_id.in_(list(known)))).scalars():
-            job.last_seen = now
+    for job in seen_before:
+        job.last_seen = now
 
     new_jobs: list[Job] = []
+    known = 0
     for external_id, raw in batch.items():
-        if external_id in known:
+        if external_id in known_ids or batch_fingerprints[external_id] in known_fingerprints:
+            known += 1
             continue
         job = to_job(raw)
         job.run_id = run_id
@@ -70,7 +79,7 @@ def store_new_jobs(db: Session, raws: list[RawJob], *, run_id: int | None = None
         new_jobs.append(job)
 
     db.commit()
-    duplicates = len(known) + in_batch_dupes
+    duplicates = known + in_batch_dupes
     logger.info("Dedup: %d new, %d already seen", len(new_jobs), duplicates)
     return DedupResult(new_jobs=new_jobs, duplicates=duplicates)
 

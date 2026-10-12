@@ -69,7 +69,7 @@ def session_scope() -> Iterator[Session]:
 #: is no migration tool here on purpose - one personal SQLite file does not
 #: justify Alembic - but a database that survives an upgrade does.
 _ADDED_COLUMNS: dict[str, dict[str, str]] = {
-    "job": {"run_id": "INTEGER"},
+    "job": {"run_id": "INTEGER", "fingerprint": "VARCHAR(32)"},
     "application": {
         "follow_up_date": "DATETIME",
         "contact": "TEXT NOT NULL DEFAULT ''",
@@ -129,6 +129,25 @@ def _apply_data_migrations(*, fresh: bool) -> None:
             )
 
 
+def _backfill_fingerprints() -> None:
+    """Jobs stored before `job.fingerprint` existed get one, so the cross-run
+    dedup recognises them too.  Computed in Python: SQLite has no sha256."""
+    from app.pipeline.normalize import fingerprint
+
+    with engine.begin() as connection:
+        connection.execute(text("CREATE INDEX IF NOT EXISTS ix_job_fingerprint ON job (fingerprint)"))
+        rows = connection.execute(
+            text("SELECT id, title, company FROM job WHERE fingerprint IS NULL")
+        ).all()
+        for job_id, title, company in rows:
+            connection.execute(
+                text("UPDATE job SET fingerprint = :fp WHERE id = :id"),
+                {"fp": fingerprint(title or "", company or ""), "id": job_id},
+            )
+    if rows:
+        logger.info("Backfilled fingerprints for %d jobs", len(rows))
+
+
 def init_db() -> None:
     from app import models  # noqa: F401  (register mappers)
 
@@ -136,3 +155,4 @@ def init_db() -> None:
     Base.metadata.create_all(bind=engine)
     _add_missing_columns()
     _apply_data_migrations(fresh=fresh)
+    _backfill_fingerprints()

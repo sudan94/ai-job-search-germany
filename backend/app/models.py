@@ -64,6 +64,9 @@ class Job(Base):
     first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
     last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     raw_json: Mapped[str] = mapped_column(Text, default="{}")
+    #: Normalized title+company hash, so a posting that comes back under a new
+    #: source id (JSearch reissues them daily) is still recognised.
+    fingerprint: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
     #: The run that first brought this posting in, so deleting a run can take
     #: its jobs with it.  Nullable: rows predating this column, and jobs stored
     #: outside a run, have no owner.  SET NULL is only a backstop - the delete
