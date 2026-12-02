@@ -145,6 +145,9 @@ export default function SettingsPage() {
                 sx={{ width: 90 }}
               />
             </Stack>
+            <Typography variant="caption" color="text.secondary">
+              Saving re-sorts jobs already scored.
+            </Typography>
           </Box>
           <FormControlLabel
             control={
@@ -238,6 +241,7 @@ export default function SettingsPage() {
                 event.target.value.split(",").map((value) => value.trim()),
               )
             }
+            helperText="Leave empty to keep everything."
           />
         </Stack>
       </Section>
@@ -445,7 +449,7 @@ export default function SettingsPage() {
       </Section>
 
       <Section title="Daily run">
-        <Stack direction="row" spacing={2} alignItems="center">
+        <Stack direction="row" spacing={2} alignItems="flex-start">
           <TextField
             label="Run time (Europe/Berlin)"
             type="time"
@@ -453,6 +457,7 @@ export default function SettingsPage() {
             value={settings.daily_run_time}
             onChange={(event) => update("daily_run_time", event.target.value)}
             InputLabelProps={{ shrink: true }}
+            helperText="Fires only while the backend is running."
           />
           <FormControlLabel
             control={
