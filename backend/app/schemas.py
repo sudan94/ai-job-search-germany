@@ -58,8 +58,6 @@ class AnalysisOut(BaseModel):
 class ApplicationOut(BaseModel):
     status: str = "new"
     applied_date: datetime | None = None
-    follow_up_date: datetime | None = None
-    contact: str = ""
     notes: str = ""
     status_changed_at: datetime | None = None
     updated_at: datetime | None = None
@@ -71,8 +69,6 @@ class ApplicationOut(BaseModel):
         return cls(
             status=application.status,
             applied_date=application.applied_date,
-            follow_up_date=application.follow_up_date,
-            contact=application.contact or "",
             notes=application.notes,
             status_changed_at=application.status_changed_at,
             updated_at=application.updated_at,
@@ -161,15 +157,13 @@ class JobListOut(BaseModel):
 class TrackingUpdate(BaseModel):
     """Partial update of what I did about a job.
 
-    Only fields actually sent are applied, so `follow_up_date: null` clears the
+    Only fields actually sent are applied, so `applied_date: null` clears the
     date while leaving it out keeps it.
     """
 
     status: str | None = None
     notes: str | None = None
-    contact: str | None = None
     applied_date: datetime | None = None
-    follow_up_date: datetime | None = None
     #: Free-text entry for the timeline, e.g. "Phone screen with Anna".
     log: str | None = None
 
@@ -264,8 +258,6 @@ class StatsOut(BaseModel):
     total_jobs: int
     by_status: dict[str, int]
     passing: int
-    #: Applied or interested jobs whose follow-up date is today or earlier.
-    follow_ups_due: int = 0
     last_run: RunOut | None = None
     llm_enabled: bool
     has_cv: bool

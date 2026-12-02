@@ -132,7 +132,7 @@ def test_company_rejection_keeps_the_applied_date(client, db):
 
 def test_status_changes_build_a_timeline(client, db):
     job = seed_job(db)
-    client.patch(f"/api/jobs/{job.id}/status", json={"status": "interested"})
+    client.patch(f"/api/jobs/{job.id}/status", json={"status": "ignored"})
     client.patch(f"/api/jobs/{job.id}/status", json={"status": "applied"})
     client.patch(f"/api/jobs/{job.id}/status", json={"log": "Phone screen booked"})
     client.patch(f"/api/jobs/{job.id}/status", json={"status": "applied"})  # no-op
@@ -140,8 +140,8 @@ def test_status_changes_build_a_timeline(client, db):
     events = client.get(f"/api/jobs/{job.id}").json()["events"]
     assert [(e["from_status"], e["to_status"], e["note"]) for e in events] == [
         (None, None, "Phone screen booked"),
-        ("interested", "applied", ""),
-        ("new", "interested", ""),
+        ("ignored", "applied", ""),
+        ("new", "ignored", ""),
     ], "newest first, and an unchanged status adds nothing"
 
     deleted = client.delete(f"/api/jobs/{job.id}/events/{events[0]['id']}")
@@ -149,39 +149,24 @@ def test_status_changes_build_a_timeline(client, db):
     assert len(client.get(f"/api/jobs/{job.id}/events").json()) == 2
 
 
-def test_follow_up_date_is_set_cleared_and_filtered(client, db):
-    due = seed_job(db, title="Due")
-    later = seed_job(db, title="Later")
-    client.patch(
-        f"/api/jobs/{due.id}/status",
-        json={"status": "applied", "follow_up_date": "2020-01-01T00:00:00Z", "contact": " Anna "},
-    )
-    client.patch(
-        f"/api/jobs/{later.id}/status",
-        json={"status": "applied", "follow_up_date": "2999-01-01T00:00:00Z"},
-    )
+def test_interested_status_is_rejected(client, db):
+    job = seed_job(db, title="X", score=80)
+    assert client.patch(f"/api/jobs/{job.id}/status", json={"status": "interested"}).status_code == 422
 
-    body = client.get("/api/jobs", params={"follow_up_due": True}).json()
-    assert [item["title"] for item in body["items"]] == ["Due"]
-    assert body["items"][0]["application"]["contact"] == "Anna"
-    assert client.get("/api/stats").json()["follow_ups_due"] == 1
 
-    notes_only = client.patch(f"/api/jobs/{due.id}/status", json={"notes": "x"}).json()
-    assert notes_only["follow_up_date"] is not None, "a field that is not sent is kept"
-    cleared = client.patch(f"/api/jobs/{due.id}/status", json={"follow_up_date": None}).json()
-    assert cleared["follow_up_date"] is None
-    assert client.get("/api/stats").json()["follow_ups_due"] == 0
+def test_stats_has_no_follow_ups(client):
+    assert "follow_ups_due" not in client.get("/api/stats").json()
 
 
 def test_raising_the_threshold_re_sorts_scored_jobs(client, db):
     good = seed_job(db, title="Good", score=70)
-    mine = seed_job(db, title="Mine", score=50, status="interested")
+    mine = seed_job(db, title="Mine", score=50, status="ignored")
 
     settings = client.get("/api/settings").json()
     settings["min_score"] = 75
     client.put("/api/settings", json=settings)
     assert client.get(f"/api/jobs/{good.id}").json()["application"]["status"] == "system_rejected"
-    assert client.get(f"/api/jobs/{mine.id}").json()["application"]["status"] == "interested", (
+    assert client.get(f"/api/jobs/{mine.id}").json()["application"]["status"] == "ignored", (
         "a status I set myself is never overridden"
     )
 

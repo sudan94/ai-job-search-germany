@@ -24,7 +24,6 @@ def utcnow() -> datetime:
 
 class JobStatus:
     NEW = "new"
-    INTERESTED = "interested"
     APPLIED = "applied"
     #: Dropped by a pipeline filter: German required, below the similarity
     #: floor, or scored under the minimum.  Kept so the filters can be audited.
@@ -33,7 +32,7 @@ class JobStatus:
     REJECTED = "rejected"
     IGNORED = "ignored"
 
-    ALL = (NEW, APPLIED, SYSTEM_REJECTED, REJECTED, INTERESTED, IGNORED)
+    ALL = (NEW, APPLIED, SYSTEM_REJECTED, REJECTED, IGNORED)
     #: statuses that mean "I have made a decision" - never re-surface or re-score
     CLOSED = (APPLIED, REJECTED, IGNORED)
     #: statuses the pipeline may move between on its own; anything else is mine
@@ -153,11 +152,11 @@ class Application(Base):
     cover_letter_edited: Mapped[bool] = mapped_column(Boolean, default=False)
     applied_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     notes: Mapped[str] = mapped_column(Text, default="")
-    #: When to chase this application next; drives the "follow-ups due" list.
+    #: Legacy: unused since 2026-12.
     follow_up_date: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, index=True
     )
-    #: Recruiter or hiring manager: name, email, whatever I have.
+    #: Legacy: unused since 2026-12.
     contact: Mapped[str] = mapped_column(Text, default="")
     status_changed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
