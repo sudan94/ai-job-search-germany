@@ -203,3 +203,45 @@ export interface Health {
   scheduler_running: boolean;
   next_run: string | null;
 }
+
+/** One city on the German-barrier map, mirroring the backend's BarrierCity. */
+export interface BarrierCity {
+  city: string;
+  lat: number;
+  lon: number;
+  german: number;
+  english: number;
+  unknown: number;
+}
+
+/** A snippet of evidence from a German-required posting; may start or end mid-word. */
+export interface BarrierQuote {
+  text: string;
+  title: string;
+  company: string;
+}
+
+/** A source key (e.g. "arbeitsagentur") or a JSearch publisher name, with its job count. */
+export interface BarrierSource {
+  name: string;
+  count: number;
+}
+
+/** GET /api/stats/language-barrier. */
+export interface Barrier {
+  total: number;
+  german: number;
+  english: number;
+  unknown: number;
+  /** german / (german + english), 0..1; null when nothing was decided. */
+  german_share: number | null;
+  no_city: number;
+  /** Sorted by total, descending. */
+  cities: BarrierCity[];
+  quotes: BarrierQuote[];
+  /** Sorted by count, descending. */
+  sources: BarrierSource[];
+  /** ISO timestamps; may lack a zone (SQLite), in which case they are UTC. */
+  first_seen_min: string | null;
+  first_seen_max: string | null;
+}

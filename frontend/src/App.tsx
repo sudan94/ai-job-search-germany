@@ -19,12 +19,14 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-
 import { api } from "./api";
 import type { Health } from "./types";
 import CVPage from "./pages/CVPage";
+import DashboardPage from "./pages/DashboardPage";
 import JobsPage from "./pages/JobsPage";
 import RunsPage from "./pages/RunsPage";
 import SettingsPage from "./pages/SettingsPage";
 import TrackerPage from "./pages/TrackerPage";
 
 const TABS = [
+  { label: "Dashboard", path: "/dashboard" },
   { label: "Jobs", path: "/jobs" },
   { label: "Tracker", path: "/tracker" },
   { label: "Runs", path: "/runs" },
@@ -127,13 +129,14 @@ export default function App() {
 
       <Container maxWidth="xl" sx={{ py: 3 }}>
         <Routes>
-          <Route path="/" element={<Navigate to="/jobs" replace />} />
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard" element={<DashboardPage refreshKey={refreshKey} />} />
           <Route path="/jobs" element={<JobsPage refreshKey={refreshKey} />} />
           <Route path="/tracker" element={<TrackerPage refreshKey={refreshKey} />} />
           <Route path="/runs" element={<RunsPage refreshKey={refreshKey} />} />
           <Route path="/cv" element={<CVPage />} />
           <Route path="/settings" element={<SettingsPage />} />
-          <Route path="*" element={<Navigate to="/jobs" replace />} />
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </Container>
 

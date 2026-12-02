@@ -1,4 +1,5 @@
 import type {
+  Barrier,
   CVProfile,
   DeleteResult,
   Health,
@@ -82,6 +83,7 @@ function toQueryString(query: JobQuery): string {
 export const api = {
   health: () => request<Health>("/api/health"),
   stats: () => request<Stats>("/api/stats"),
+  barrier: () => request<Barrier>("/api/stats/language-barrier"),
 
   jobs: (query: JobQuery = {}) => request<JobList>(`/api/jobs?${toQueryString(query)}`),
   job: (id: number) => request<JobDetail>(`/api/jobs/${id}`),
