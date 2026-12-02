@@ -19,18 +19,16 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import AddIcon from "@mui/icons-material/Add";
 
 import { api } from "../api";
+import PageHeader from "../components/PageHeader";
 import type { Settings, SourceInfo } from "../types";
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <Paper sx={{ p: 3 }}>
-      <Typography variant="h6">{title}</Typography>
-      {hint && (
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          {hint}
-        </Typography>
-      )}
-      <Box sx={{ mt: hint ? 0 : 2 }}>{children}</Box>
+    <Paper variant="outlined" sx={{ p: 3 }}>
+      <Typography variant="h6" sx={{ mb: 2 }}>
+        {title}
+      </Typography>
+      {children}
     </Paper>
   );
 }
@@ -70,22 +68,38 @@ export default function SettingsPage() {
     }
   };
 
+  // Sticky, so Save stays in reach on this long page.
+  const header = (
+    <Box sx={{ position: "sticky", top: 0, zIndex: 2, bgcolor: "background.default", py: 1, my: -1 }}>
+      <PageHeader
+        title="Settings"
+        action={
+          <Button variant="contained" onClick={save} disabled={!settings || saving}>
+            {saving ? "Saving…" : "Save settings"}
+          </Button>
+        }
+      />
+    </Box>
+  );
+
   if (!settings) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>
-        <CircularProgress />
-      </Box>
+      <Stack spacing={3} useFlexGap>
+        {header}
+        {message && <Alert severity={message.severity}>{message.text}</Alert>}
+        <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>
+          <CircularProgress />
+        </Box>
+      </Stack>
     );
   }
 
   return (
-    <Stack spacing={2} sx={{ pb: 6 }}>
+    <Stack spacing={3} useFlexGap sx={{ pb: 6 }}>
+      {header}
       {message && <Alert severity={message.severity}>{message.text}</Alert>}
 
-      <Section
-        title="Filtering"
-        hint="What survives the pipeline. Rejected jobs stay in the database with their reasons."
-      >
+      <Section title="Filtering">
         <Stack spacing={3}>
           <FormControlLabel
             control={
@@ -94,7 +108,7 @@ export default function SettingsPage() {
                 onChange={(event) => update("english_only", event.target.checked)}
               />
             }
-            label="English only (drop jobs that require German)"
+            label="Skip jobs that require German"
           />
           <FormControlLabel
             control={
@@ -103,10 +117,10 @@ export default function SettingsPage() {
                 onChange={(event) => update("germany_only", event.target.checked)}
               />
             }
-            label="Germany only (Germany-based roles, plus remote roles at German employers)"
+            label="Germany only (incl. remote at German employers)"
           />
           <Box>
-            <Typography gutterBottom>Minimum score (pass mark): {settings.min_score}</Typography>
+            <Typography gutterBottom>Pass mark: {settings.min_score}</Typography>
             <Stack direction="row" spacing={2} alignItems="center">
               <Slider
                 value={settings.min_score}
@@ -132,8 +146,7 @@ export default function SettingsPage() {
               />
             </Stack>
             <Typography variant="caption" color="text.secondary">
-              A scored job at or above this is a match. Saving a new value re-sorts the jobs
-              already scored, not only future ones. Jobs you have marked yourself are never moved.
+              Saving re-sorts jobs already scored.
             </Typography>
           </Box>
           <FormControlLabel
@@ -143,7 +156,7 @@ export default function SettingsPage() {
                 onChange={(event) => update("auto_reject_below_min_score", event.target.checked)}
               />
             }
-            label={`Mark jobs scored below ${settings.min_score} as "Rejected by system"`}
+            label={`Mark jobs below ${settings.min_score} as rejected by system`}
           />
           <FormControlLabel
             control={
@@ -152,7 +165,7 @@ export default function SettingsPage() {
                 onChange={(event) => update("jobs_matches_only_default", event.target.checked)}
               />
             }
-            label={`Open the Jobs page on matches only (${settings.min_score}+)`}
+            label={`Jobs page opens on matches only (${settings.min_score}+)`}
           />
           <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
             <TextField
@@ -162,7 +175,7 @@ export default function SettingsPage() {
               fullWidth
               value={settings.target_matches_per_run}
               onChange={(event) => update("target_matches_per_run", Number(event.target.value))}
-              helperText="A run scores best-match-first and stops once it has this many above the threshold. 0 means no target."
+              helperText="Stop after this many matches. 0 = no target."
             />
             <TextField
               label="Max scored jobs per run"
@@ -171,7 +184,6 @@ export default function SettingsPage() {
               fullWidth
               value={settings.max_llm_scores_per_run}
               onChange={(event) => update("max_llm_scores_per_run", Number(event.target.value))}
-              helperText="Hard ceiling on scoring calls, whether or not the target was reached."
             />
           </Stack>
           <Box>
@@ -187,18 +199,13 @@ export default function SettingsPage() {
               onChange={(_, value) => update("similarity_floor", value as number)}
             />
             <Typography variant="caption" color="text.secondary">
-              Optional hard cut below which no model call is made. Leave at 0 unless you have
-              looked at the similarity range on the Runs page: the useful value differs between
-              the OpenAI and built-in lexical backends.
+              Jobs below this aren't scored. 0 = off.
             </Typography>
           </Box>
         </Stack>
       </Section>
 
-      <Section
-        title="Title filter"
-        hint="Runs on the title before anything is billed. This is what keeps hardware, sales and senior roles out of the list. Excluded terms win over included ones."
-      >
+      <Section title="Title filter">
         <Stack spacing={2}>
           <FormControlLabel
             control={
@@ -221,7 +228,7 @@ export default function SettingsPage() {
                 event.target.value.split(",").map((value) => value.trim()),
               )
             }
-            helperText="Seniority, disciplines and stacks that are not yours. Terms of 5+ characters match inside words so German compounds are caught; shorter ones must be whole words, which is what stops 'java' firing on 'JavaScript'."
+            helperText="Short terms match whole words only."
           />
           <TextField
             label="Keep only titles containing (comma separated)"
@@ -235,12 +242,12 @@ export default function SettingsPage() {
                 event.target.value.split(",").map((value) => value.trim()),
               )
             }
-            helperText="At least one must appear. Leave empty to keep everything that was not excluded."
+            helperText="Drop terms win. Empty keeps everything."
           />
         </Stack>
       </Section>
 
-      <Section title="Search" hint="Applied to every source that supports keywords and locations.">
+      <Section title="Search">
         <Stack spacing={2}>
           <TextField
             label="Keywords (comma separated)"
@@ -253,7 +260,7 @@ export default function SettingsPage() {
                 event.target.value.split(",").map((value) => value.trim()),
               )
             }
-            helperText="Include German titles too: the Bundesagentur index is mostly German."
+            helperText="Add German titles too — most listings are German."
           />
           <TextField
             label="Locations (comma separated)"
@@ -335,13 +342,10 @@ export default function SettingsPage() {
         </Stack>
       </Section>
 
-      <Section
-        title="Indeed, StepStone & more (JSearch)"
-        hint="Indeed and StepStone have no public API and block scrapers. Their postings are indexed by Google for Jobs, which JSearch exposes. Free RapidAPI key: 200 requests a month."
-      >
+      <Section title="Indeed, StepStone & more (JSearch)">
         <Stack spacing={2}>
           <TextField
-            label="Keep only these publishers (comma separated)"
+            label="Only these publishers (comma separated, empty = all)"
             fullWidth
             value={settings.jsearch_publishers.join(", ")}
             onChange={(event) =>
@@ -350,7 +354,6 @@ export default function SettingsPage() {
                 event.target.value.split(",").map((value) => value.trim()),
               )
             }
-            helperText="Matched against the board each result came from. Leave empty to keep every publisher."
           />
           <TextField
             label="Max requests per run"
@@ -359,15 +362,12 @@ export default function SettingsPage() {
             sx={{ maxWidth: 240 }}
             value={settings.jsearch_max_requests}
             onChange={(event) => update("jsearch_max_requests", Number(event.target.value))}
-            helperText="One request per keyword, up to 10 results each. 5 a day stays inside the free tier."
+            helperText="One per keyword. Free tier: 5 a day."
           />
         </Stack>
       </Section>
 
-      <Section
-        title="Tracked ATS companies"
-        hint="Public Greenhouse, Lever and Ashby boards. The slug is the name in the careers URL."
-      >
+      <Section title="Tracked ATS companies">
         <Stack spacing={1}>
           {settings.ats_companies.map((company, index) => (
             <Stack key={`${company.ats}-${company.slug}`} direction="row" spacing={1} alignItems="center">
@@ -418,7 +418,7 @@ export default function SettingsPage() {
             </TextField>
             <TextField
               size="small"
-              label="Board slug"
+              label="Slug (from careers URL)"
               value={newCompany.slug}
               onChange={(event) => setNewCompany({ ...newCompany, slug: event.target.value })}
             />
@@ -450,11 +450,8 @@ export default function SettingsPage() {
         </Stack>
       </Section>
 
-      <Section
-        title="Daily run"
-        hint="The in-process timer only fires while the backend is running. On a laptop, use Task Scheduler or cron with the CLI instead."
-      >
-        <Stack direction="row" spacing={2} alignItems="center">
+      <Section title="Daily run">
+        <Stack direction="row" spacing={2} alignItems="flex-start">
           <TextField
             label="Run time (Europe/Berlin)"
             type="time"
@@ -462,6 +459,7 @@ export default function SettingsPage() {
             value={settings.daily_run_time}
             onChange={(event) => update("daily_run_time", event.target.value)}
             InputLabelProps={{ shrink: true }}
+            helperText="Fires only while the backend is running."
           />
           <FormControlLabel
             control={
@@ -474,12 +472,6 @@ export default function SettingsPage() {
           />
         </Stack>
       </Section>
-
-      <Box>
-        <Button variant="contained" size="large" onClick={save} disabled={saving}>
-          {saving ? "Saving…" : "Save settings"}
-        </Button>
-      </Box>
     </Stack>
   );
 }

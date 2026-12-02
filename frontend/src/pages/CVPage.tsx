@@ -18,6 +18,7 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 
 import { api } from "../api";
 import type { CVProfile } from "../types";
+import PageHeader from "../components/PageHeader";
 
 type Entry = Record<string, unknown>;
 
@@ -96,8 +97,8 @@ export default function CVPage() {
       setWarnings(saved.warnings ?? []);
       setMessage(
         saved.warnings?.length
-          ? { text: "CV stored, but some steps did not run.", severity: "warning" }
-          : { text: "CV parsed and stored.", severity: "success" },
+          ? { text: "CV saved, but some steps did not run.", severity: "warning" }
+          : { text: "CV saved.", severity: "success" },
       );
     } catch (error) {
       setMessage({ text: (error as Error).message, severity: "error" });
@@ -106,16 +107,34 @@ export default function CVPage() {
     }
   };
 
-  if (loading) {
-    return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>
-        <CircularProgress />
-      </Box>
-    );
-  }
-
   return (
-    <Stack spacing={2}>
+    <Stack spacing={3}>
+      <PageHeader
+        title="CV"
+        action={
+          <>
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".pdf,.txt,.md,.markdown"
+              hidden
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) handle(() => api.uploadCV(file));
+                event.target.value = "";
+              }}
+            />
+            <Button
+              variant="contained"
+              startIcon={busy ? <CircularProgress size={16} color="inherit" /> : <UploadFileIcon />}
+              onClick={() => fileInput.current?.click()}
+              disabled={busy}
+            >
+              Upload CV
+            </Button>
+          </>
+        }
+      />
       {message && <Alert severity={message.severity}>{message.text}</Alert>}
       {warnings.map((warning) => (
         <Alert key={warning} severity="warning">
@@ -123,39 +142,9 @@ export default function CVPage() {
         </Alert>
       ))}
 
-      <Paper sx={{ p: 3 }}>
-        <Typography variant="h6" gutterBottom>
-          Upload a CV
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          PDF, TXT or Markdown. It is parsed once into a structured profile and embedded, then reused
-          for every score and letter. Uploading again replaces the active profile.
-        </Typography>
-
-        <Stack direction="row" spacing={2} alignItems="center">
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".pdf,.txt,.md,.markdown"
-            hidden
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) handle(() => api.uploadCV(file));
-              event.target.value = "";
-            }}
-          />
-          <Button
-            variant="contained"
-            startIcon={busy ? <CircularProgress size={16} color="inherit" /> : <UploadFileIcon />}
-            onClick={() => fileInput.current?.click()}
-            disabled={busy}
-          >
-            Choose file
-          </Button>
-        </Stack>
-
-        <Typography variant="subtitle2" sx={{ mt: 3, mb: 1 }}>
-          Or paste the text
+      <Paper variant="outlined" sx={{ p: 3 }}>
+        <Typography variant="h6" sx={{ mb: 2 }}>
+          Paste CV text
         </Typography>
         <TextField
           multiline
@@ -163,19 +152,23 @@ export default function CVPage() {
           fullWidth
           value={text}
           onChange={(event) => setText(event.target.value)}
-          placeholder="Paste your CV here (at least 100 characters)."
+          placeholder="At least 100 characters"
         />
         <Button
           sx={{ mt: 1 }}
           disabled={text.trim().length < 100 || busy}
           onClick={() => handle(() => api.uploadCVText(text))}
         >
-          Save pasted CV
+          Save text
         </Button>
       </Paper>
 
-      {profile ? (
-        <Paper sx={{ p: 3 }}>
+      {loading ? (
+        <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>
+          <CircularProgress />
+        </Box>
+      ) : profile ? (
+        <Paper variant="outlined" sx={{ p: 3 }}>
           <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
             <Typography variant="h6" sx={{ flexGrow: 1 }}>
               Active profile: {profile.filename}
@@ -189,17 +182,14 @@ export default function CVPage() {
 
           {!profile.has_embedding && (
             <Alert severity="warning" sx={{ mb: 2 }}>
-              Without an embedding the similarity prefilter cannot rank this CV against jobs. Upload
-              the CV again to rebuild it.
+              No embedding. Upload the CV again to rebuild it.
             </Alert>
           )}
 
-          <Alert severity="info" icon={false} sx={{ mb: 2 }}>
-            Read {profile.text_chars.toLocaleString()} characters
-            {profile.page_count ? ` from ${profile.page_count} page${profile.page_count === 1 ? "" : "s"}` : ""}.
-            If a section is missing below, open the extracted text at the bottom: if it is not
-            there either, the PDF has that part as an image, so paste the text instead.
-          </Alert>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            {profile.text_chars.toLocaleString()} characters
+            {profile.page_count ? ` from ${profile.page_count} page${profile.page_count === 1 ? "" : "s"}` : ""}
+          </Typography>
 
           <Typography variant="subtitle2">Summary</Typography>
           <Typography variant="body2" sx={{ mb: 2 }}>
@@ -280,14 +270,12 @@ export default function CVPage() {
           )}
 
           <Accordion
-            disableGutters
-            variant="outlined"
             onChange={(_, expanded) => {
               if (expanded && rawText === null) loadRaw();
             }}
           >
             <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-              <Typography variant="subtitle2">Extracted text (what the parser saw)</Typography>
+              <Typography variant="subtitle2">Extracted text</Typography>
             </AccordionSummary>
             <AccordionDetails>
               {rawText === null ? (
@@ -311,7 +299,9 @@ export default function CVPage() {
           </Accordion>
         </Paper>
       ) : (
-        <Alert severity="info">No CV stored yet. Nothing can be scored until one is uploaded.</Alert>
+        <Paper variant="outlined" sx={{ py: 6, textAlign: "center" }}>
+          <Typography color="text.secondary">No CV yet</Typography>
+        </Paper>
       )}
     </Stack>
   );

@@ -18,12 +18,17 @@ export const theme = createTheme({
   components: {
     MuiTableCell: { styleOverrides: { root: { paddingTop: 10, paddingBottom: 10 } } },
     MuiButton: { defaultProps: { disableElevation: true } },
+    // Accordions follow the one card style: outlined, no divider line, no jump on open.
+    MuiAccordion: {
+      defaultProps: { variant: "outlined", disableGutters: true },
+      styleOverrides: { root: { "&::before": { display: "none" } } },
+    },
   },
 });
 
 /**
  * Score colour is the fastest signal in the table, so keep the bands obvious.
- * The bands follow the configured pass mark: below it is red, from it up to
+ * The bands track the configured pass mark: below it is red, from it up to
  * 15 points above is amber, and anything higher is green.
  */
 export function scoreColor(
@@ -44,6 +49,5 @@ export const statusColor: Record<
   applied: "success",
   system_rejected: "default",
   rejected: "error",
-  interested: "primary",
   ignored: "default",
 };

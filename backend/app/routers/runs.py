@@ -114,7 +114,6 @@ def delete_all_runs(
 def stats(db: Session = Depends(get_db)) -> StatsOut:
     from app.cv.profile import get_active_profile
     from app.llm import llm
-    from app.routers.jobs import end_of_today
 
     config = get_settings(db)
 
@@ -131,15 +130,6 @@ def stats(db: Session = Depends(get_db)) -> StatsOut:
     passing = db.execute(
         select(func.count()).select_from(JobAnalysis).where(JobAnalysis.score >= config.min_score)
     ).scalar_one()
-    follow_ups_due = db.execute(
-        select(func.count())
-        .select_from(Application)
-        .where(
-            Application.follow_up_date.isnot(None),
-            Application.follow_up_date <= end_of_today(),
-            Application.status.in_([JobStatus.APPLIED, JobStatus.INTERESTED]),
-        )
-    ).scalar_one()
     last_run = db.execute(
         select(RunLog).order_by(RunLog.started_at.desc()).limit(1)
     ).scalar_one_or_none()
@@ -148,7 +138,6 @@ def stats(db: Session = Depends(get_db)) -> StatsOut:
         total_jobs=total,
         by_status=by_status,
         passing=passing,
-        follow_ups_due=follow_ups_due,
         last_run=RunOut.from_model(last_run) if last_run else None,
         llm_enabled=llm.available,
         has_cv=get_active_profile(db) is not None,

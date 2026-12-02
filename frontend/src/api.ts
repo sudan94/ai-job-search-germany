@@ -1,4 +1,5 @@
 import type {
+  Barrier,
   CVProfile,
   DeleteResult,
   Health,
@@ -45,9 +46,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export interface TrackingUpdate {
   status?: Status;
   notes?: string;
-  contact?: string;
   applied_date?: string | null;
-  follow_up_date?: string | null;
   /** A free-text timeline entry. */
   log?: string;
 }
@@ -59,7 +58,6 @@ export interface JobQuery {
   remote_only?: boolean;
   english_only?: boolean;
   search?: string;
-  follow_up_due?: boolean;
   sort?: string;
   order?: "asc" | "desc";
   limit?: number;
@@ -82,6 +80,7 @@ function toQueryString(query: JobQuery): string {
 export const api = {
   health: () => request<Health>("/api/health"),
   stats: () => request<Stats>("/api/stats"),
+  barrier: () => request<Barrier>("/api/stats/language-barrier"),
 
   jobs: (query: JobQuery = {}) => request<JobList>(`/api/jobs?${toQueryString(query)}`),
   job: (id: number) => request<JobDetail>(`/api/jobs/${id}`),

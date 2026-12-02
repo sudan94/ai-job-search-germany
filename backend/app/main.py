@@ -15,7 +15,7 @@ from app import __version__, scheduler
 from app.config import settings
 from app.db import init_db, session_scope
 from app.llm import embedder, llm
-from app.routers import cv, jobs, runs, settings as settings_router
+from app.routers import cv, insights, jobs, runs, settings as settings_router
 from app.schemas import HealthOut
 from app.settings_store import ensure_settings
 
@@ -70,6 +70,7 @@ app.include_router(jobs.router)
 app.include_router(runs.router)
 app.include_router(settings_router.router)
 app.include_router(cv.router)
+app.include_router(insights.router)
 
 
 @app.get("/api/health", response_model=HealthOut, tags=["meta"])

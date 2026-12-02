@@ -449,7 +449,7 @@ def _apply_threshold(
 ) -> None:
     """Move a scored job between new and system_rejected by the pass mark.
 
-    Only automatic statuses move: once I have marked a job interested, applied,
+    Only automatic statuses move: once I have marked a job applied,
     rejected or ignored, the pipeline never overrides that.
     """
     if application.status not in JobStatus.AUTOMATIC:

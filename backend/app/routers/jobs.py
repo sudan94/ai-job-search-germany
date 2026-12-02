@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import delete, func, or_, select
@@ -11,7 +10,8 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.db import get_db
 from app.llm import LLMUnavailable
-from app.models import Application, ApplicationEvent, Job, JobAnalysis, JobStatus, change_status
+from app.models import Application, ApplicationEvent, DismissedJob, Job, JobAnalysis, JobStatus, change_status
+from app.pipeline.normalize import fingerprint
 from app.pipeline.run import rescore_job
 from app.schemas import (
     ApplicationOut,
@@ -32,15 +32,8 @@ SORTS = {
     "posted_date": Job.posted_date,
     "company": Job.company,
     "applied_date": Application.applied_date,
-    "follow_up_date": Application.follow_up_date,
     "status_changed_at": Application.status_changed_at,
 }
-
-
-def end_of_today() -> datetime:
-    """Follow-ups are due by date, so anything dated today counts."""
-    now = datetime.now(timezone.utc)
-    return now.replace(hour=23, minute=59, second=59, microsecond=0)
 
 
 @router.get("", response_model=JobListOut)
@@ -52,7 +45,6 @@ def list_jobs(
     remote_only: bool = False,
     english_only: bool = False,
     search: str | None = None,
-    follow_up_due: bool = False,
     sort: str = Query(default="score"),
     order: str = Query(default="desc", pattern="^(asc|desc)$"),
     limit: int = Query(default=50, ge=1, le=500),
@@ -75,12 +67,6 @@ def list_jobs(
         stmt = stmt.where(Job.remote.is_(True))
     if english_only:
         stmt = stmt.where(or_(JobAnalysis.german_required.is_(False), JobAnalysis.german_required.is_(None)))
-    if follow_up_due:
-        stmt = stmt.where(
-            Application.follow_up_date.isnot(None),
-            Application.follow_up_date <= end_of_today(),
-            Application.status.in_([JobStatus.APPLIED, JobStatus.INTERESTED]),
-        )
     if search:
         needle = f"%{search.strip()}%"
         stmt = stmt.where(
@@ -164,12 +150,8 @@ def update_tracking(
 
     if "applied_date" in sent:
         application.applied_date = payload.applied_date
-    if "follow_up_date" in sent:
-        application.follow_up_date = payload.follow_up_date
     if payload.notes is not None:
         application.notes = payload.notes
-    if payload.contact is not None:
-        application.contact = payload.contact.strip()
     if payload.log and payload.log.strip():
         db.add(ApplicationEvent(job_id=job.id, actor="user", note=payload.log.strip()))
 
@@ -226,6 +208,16 @@ def delete_all_jobs(
 @router.delete("/{job_id}", status_code=204, response_class=Response)
 def delete_job(job_id: int, db: Session = Depends(get_db)) -> Response:
     job = _get_job(db, job_id)
+    # Leave a flag so the next fetch does not bring the posting back.
+    db.add(
+        DismissedJob(
+            external_id=job.external_id,
+            fingerprint=job.fingerprint or fingerprint(job.title, job.company, job.location),
+            title=job.title,
+            company=job.company,
+            location=(job.location or "")[:255],
+        )
+    )
     db.delete(job)
     db.commit()
     return Response(status_code=204)

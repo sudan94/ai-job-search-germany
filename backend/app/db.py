@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
 import logging
 
 from sqlalchemy import create_engine, event, inspect, text
+from sqlalchemy.engine import Connection
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.config import settings
@@ -137,15 +138,63 @@ def _backfill_fingerprints() -> None:
     with engine.begin() as connection:
         connection.execute(text("CREATE INDEX IF NOT EXISTS ix_job_fingerprint ON job (fingerprint)"))
         rows = connection.execute(
-            text("SELECT id, title, company FROM job WHERE fingerprint IS NULL")
+            text("SELECT id, title, company, location FROM job WHERE fingerprint IS NULL")
         ).all()
-        for job_id, title, company in rows:
+        for job_id, title, company, location in rows:
             connection.execute(
                 text("UPDATE job SET fingerprint = :fp WHERE id = :id"),
-                {"fp": fingerprint(title or "", company or ""), "id": job_id},
+                {"fp": fingerprint(title or "", company or "", location or ""), "id": job_id},
             )
     if rows:
         logger.info("Backfilled fingerprints for %d jobs", len(rows))
+
+
+def _refingerprint(connection: Connection) -> int:
+    from app.pipeline import cleanup
+
+    return cleanup.refingerprint_all(connection)
+
+
+def _collapse(connection: Connection) -> int:
+    from app.pipeline import cleanup
+
+    return cleanup.collapse_duplicates(connection)
+
+
+def _drop_interested(connection: Connection) -> int:
+    from app.pipeline import cleanup
+
+    return cleanup.drop_interested(connection)
+
+
+#: One-off data changes that need Python, same once-only contract as
+#: `_DATA_MIGRATIONS`.  Each returns the number of rows it changed or deleted.
+#: Order matters: fingerprints first, then collapse on the new fingerprints.
+_PY_MIGRATIONS: list[tuple[str, Callable[[Connection], int]]] = [
+    ("2026-12-fingerprint-v2", _refingerprint),
+    ("2026-12-collapse-duplicates", _collapse),
+    ("2026-12-drop-interested", _drop_interested),
+]
+
+
+def _apply_py_migrations(*, fresh: bool) -> None:
+    """Like `_apply_data_migrations`, for clean-ups that need Python.  Each runs
+    in its own transaction together with its record, so it is all-or-nothing."""
+    for name, func in _PY_MIGRATIONS:
+        with engine.begin() as connection:
+            done = set(connection.execute(text("SELECT name FROM schema_migration")).scalars())
+            if name in done:
+                continue
+            if not fresh:
+                count = func(connection)
+                logger.info("Applied migration %s: %d rows", name, count)
+            connection.execute(
+                text(
+                    "INSERT INTO schema_migration (name, applied_at) "
+                    "VALUES (:name, CURRENT_TIMESTAMP)"
+                ),
+                {"name": name},
+            )
 
 
 def init_db() -> None:
@@ -156,3 +205,4 @@ def init_db() -> None:
     _add_missing_columns()
     _apply_data_migrations(fresh=fresh)
     _backfill_fingerprints()
+    _apply_py_migrations(fresh=fresh)

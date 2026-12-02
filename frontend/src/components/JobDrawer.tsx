@@ -21,7 +21,7 @@ import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { api, type TrackingUpdate } from "../api";
 import { STATUSES, STATUS_LABELS, type JobDetail, type TimelineEvent } from "../types";
 import { scoreColor, statusColor } from "../theme";
-import { addDays, formatDay, formatInstant, fromDay, isDue, toDay } from "../dates";
+import { formatInstant, fromDay, toDay } from "../dates";
 
 interface Props {
   jobId: number | null;
@@ -46,7 +46,6 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
-  const [contact, setContact] = useState("");
   const [log, setLog] = useState("");
 
   const load = useCallback(async (id: number) => {
@@ -56,7 +55,6 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
       const detail = await api.job(id);
       setJob(detail);
       setNotes(detail.application.notes ?? "");
-      setContact(detail.application.contact ?? "");
     } catch (loadError) {
       setError((loadError as Error).message);
     } finally {
@@ -92,10 +90,6 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
 
   const analysis = job?.analysis;
   const application = job?.application;
-  const followUpDue =
-    application &&
-    isDue(application.follow_up_date) &&
-    (application.status === "applied" || application.status === "interested");
 
   return (
     <Drawer
@@ -116,7 +110,7 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
             <Box sx={{ flexGrow: 1 }}>
               <Typography variant="h6">{job.title}</Typography>
               <Typography color="text.secondary">
-                {job.company} · {job.location || "location not given"} ·{" "}
+                {job.company} · {job.location || "No location"} ·{" "}
                 {job.publisher ? `${job.publisher} (via JSearch)` : job.source}
               </Typography>
             </Box>
@@ -161,72 +155,19 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
             ))}
           </Stack>
 
-          {followUpDue && (
-            <Alert severity="warning">
-              Follow-up due {formatDay(application.follow_up_date)}. Chase it, then set the next date
-              or clear it.
-            </Alert>
-          )}
-
           <Box>
             <Typography variant="subtitle1" gutterBottom>
               Tracking
             </Typography>
             <Stack spacing={2}>
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "center" }}>
-                <TextField
-                  label="Applied on"
-                  type="date"
-                  size="small"
-                  InputLabelProps={{ shrink: true }}
-                  value={toDay(application.applied_date) ?? ""}
-                  onChange={(event) =>
-                    track("applied_date", { applied_date: fromDay(event.target.value) })
-                  }
-                />
-                <TextField
-                  label="Follow up on"
-                  type="date"
-                  size="small"
-                  InputLabelProps={{ shrink: true }}
-                  value={toDay(application.follow_up_date) ?? ""}
-                  onChange={(event) =>
-                    track("follow_up", { follow_up_date: fromDay(event.target.value) })
-                  }
-                />
-                <Stack direction="row" spacing={0.5}>
-                  {[3, 7, 14].map((days) => (
-                    <Button
-                      key={days}
-                      size="small"
-                      disabled={busy !== null}
-                      onClick={() => track("follow_up", { follow_up_date: fromDay(addDays(days)) })}
-                    >
-                      +{days}d
-                    </Button>
-                  ))}
-                  {application.follow_up_date && (
-                    <Button
-                      size="small"
-                      color="inherit"
-                      disabled={busy !== null}
-                      onClick={() => track("follow_up", { follow_up_date: null })}
-                    >
-                      Clear
-                    </Button>
-                  )}
-                </Stack>
-              </Stack>
               <TextField
-                label="Contact"
+                label="Applied on"
+                type="date"
                 size="small"
-                fullWidth
-                value={contact}
-                onChange={(event) => setContact(event.target.value)}
-                onBlur={() => {
-                  if (contact !== (application.contact ?? "")) track("contact", { contact });
-                }}
-                placeholder="Recruiter or hiring manager, email, phone"
+                InputLabelProps={{ shrink: true }}
+                value={toDay(application.applied_date) ?? ""}
+                onChange={(event) => track("applied_date", { applied_date: fromDay(event.target.value) })}
+                sx={{ alignSelf: "flex-start" }}
               />
               <TextField
                 label="Notes"
@@ -238,7 +179,6 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
                 onBlur={() => {
                   if (notes !== (application.notes ?? "")) track("notes", { notes });
                 }}
-                placeholder="What you sent, salary discussed, anything to remember."
               />
             </Stack>
           </Box>
@@ -258,7 +198,7 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
                     track("log", { log }).then(() => setLog(""));
                   }
                 }}
-                placeholder="Add an entry, e.g. 'Phone screen with Anna on Tuesday'"
+                placeholder="Add an entry"
               />
               <Button
                 disabled={!log.trim() || busy !== null}
@@ -269,7 +209,7 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
             </Stack>
             {job.events.length === 0 ? (
               <Typography variant="body2" color="text.secondary">
-                Nothing yet. Status changes and entries you add appear here.
+                No entries yet
               </Typography>
             ) : (
               <Stack spacing={0.75}>
@@ -351,7 +291,7 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
                 {analysis.german_required === null ? "unknown" : analysis.german_required ? "yes" : "no"}
                 {analysis.language_confidence !== null &&
                   ` · confidence ${(analysis.language_confidence * 100).toFixed(0)}%`}
-                {analysis.detected_language && ` · JD detected as ${analysis.detected_language}`}
+                {analysis.detected_language && ` · posting in ${analysis.detected_language}`}
               </Typography>
               {analysis.language_evidence && (
                 <Typography variant="caption" color="text.secondary" sx={{ fontStyle: "italic" }}>
@@ -388,7 +328,7 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
               overflow: "auto",
             }}
           >
-            {job.description || "This source gave no description text."}
+            {job.description || "No description"}
           </Typography>
         </Stack>
       )}
