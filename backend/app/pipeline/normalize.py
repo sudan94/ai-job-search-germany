@@ -47,6 +47,12 @@ _LEGAL_TRAILING = {"e", "v", "b"}
 _TITLE_SEGMENT = re.compile(r"\s+[-–—|]\s+|\s+in\s+", re.IGNORECASE)
 
 
+#: "(remote)", "[100% remote]", "Remote (Germany)": bracketed remote markers only.
+_REMOTE_MARKER = re.compile(
+    r"[(\[][^)\]]*\bremote\b[^)\]]*[)\]]|\bremote\s*[(\[][^)\]]*[)\]]", re.IGNORECASE
+)
+
+
 def _company_core(company: str) -> list[str]:
     words = [w for w in canonical(company).split() if w not in _LEGAL_WORDS]
     while words and words[-1] in _LEGAL_TRAILING:
@@ -56,7 +62,9 @@ def _company_core(company: str) -> list[str]:
 
 def _clean_title(title: str, company_words: list[str]) -> tuple[str, str]:
     """Return (canonical title without board noise, city named in its tail or "")."""
-    raw = _TITLE_NOISE.sub(" ", title or "").strip()
+    raw = _TITLE_NOISE.sub(" ", title or "")
+    raw = _REMOTE_MARKER.sub(" ", raw).strip()
+    raw = re.sub(r"\s+[-–—|]\s*$", "", raw)
     tail_city = ""
     seps = list(_TITLE_SEGMENT.finditer(raw))
     if seps:

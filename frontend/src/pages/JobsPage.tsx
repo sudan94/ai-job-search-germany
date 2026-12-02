@@ -418,7 +418,9 @@ export default function JobsPage({ refreshKey }: Props) {
                 <TableRow>
                   <TableCell colSpan={9}>
                     <Box sx={{ py: 4, textAlign: "center" }}>
-                      <Typography color="text.secondary">No jobs match these filters</Typography>
+                      <Typography color="text.secondary">
+                        No jobs match these filters{matchesOnly ? " — try turning off Matches only." : ""}
+                      </Typography>
                     </Box>
                   </TableCell>
                 </TableRow>

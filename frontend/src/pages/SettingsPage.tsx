@@ -228,6 +228,7 @@ export default function SettingsPage() {
                 event.target.value.split(",").map((value) => value.trim()),
               )
             }
+            helperText="Short terms match whole words only."
           />
           <TextField
             label="Keep only titles containing (comma separated)"
@@ -241,7 +242,7 @@ export default function SettingsPage() {
                 event.target.value.split(",").map((value) => value.trim()),
               )
             }
-            helperText="Leave empty to keep everything."
+            helperText="Drop terms win. Empty keeps everything."
           />
         </Stack>
       </Section>
@@ -259,6 +260,7 @@ export default function SettingsPage() {
                 event.target.value.split(",").map((value) => value.trim()),
               )
             }
+            helperText="Add German titles too — most listings are German."
           />
           <TextField
             label="Locations (comma separated)"

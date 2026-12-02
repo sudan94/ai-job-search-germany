@@ -215,6 +215,7 @@ def delete_job(job_id: int, db: Session = Depends(get_db)) -> Response:
             fingerprint=job.fingerprint or fingerprint(job.title, job.company, job.location),
             title=job.title,
             company=job.company,
+            location=(job.location or "")[:255],
         )
     )
     db.delete(job)

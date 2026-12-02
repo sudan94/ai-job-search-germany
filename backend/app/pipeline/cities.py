@@ -9,6 +9,7 @@ States and country words ("Bayern", "Deutschland", "Remote") are not cities.
 from __future__ import annotations
 
 import re
+import unicodedata
 
 #: display name -> (lat, lon)
 CITIES: dict[str, tuple[float, float]] = {
@@ -63,7 +64,7 @@ _CITY_RE = re.compile(rf"(?<!\w)(?:{_ALT})(?!\w)")
 
 
 def _norm(text: str) -> str:
-    return (text or "").casefold().replace("_", " ")
+    return unicodedata.normalize("NFC", text or "").casefold().replace("_", " ")
 
 
 def city_of(text: str) -> str | None:

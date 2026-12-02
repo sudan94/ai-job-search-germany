@@ -23,6 +23,7 @@ def test_deleted_job_is_not_reimported(client, db):
     job = db.query(Job).one()
     assert client.delete(f"/api/jobs/{job.id}").status_code == 204
     assert db.query(DismissedJob).count() == 1
+    assert db.query(DismissedJob).one().location == "Berlin"
     result = store_new_jobs(db, [raw()])
     assert result.new_jobs == [] and result.duplicates == 1
 

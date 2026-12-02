@@ -15,8 +15,8 @@ applications.
   skills.
 - **English-only filter:** jobs that require German are detected and set aside, with the reason.
 - **Smart filters:** Germany-only, job-title filters (seniority, stack) and a minimum score you set.
-- **German-language dashboard:** the first page shows how many jobs require German, by city and
-  by source, with quotes from the postings.
+- **German-language dashboard:** the first page shows how many jobs require German, by city,
+  with quotes from the postings.
 - **Application tracking:** statuses, applied date, notes and a timeline for every job.
 - **Tracker board:** drag jobs between Applied and Rejected.
 - **Runs daily on its own:** a built-in scheduler scans every morning.
@@ -101,6 +101,9 @@ Settings.
 ```bash
 git pull && docker compose up -d --build
 ```
+
+Back up your SQLite database before the first start after an update: it deletes duplicate copies.
+The cleanup removes only automatic copies, never jobs you applied to, rejected or ignored.
 
 The first start after an update runs a few one-off data migrations, each only once. They
 re-fingerprint jobs, remove duplicate copies and delete jobs still marked Interested (that status

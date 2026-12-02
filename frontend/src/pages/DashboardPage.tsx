@@ -16,6 +16,8 @@ const SOURCE_LABELS: Record<string, string> = {
   greenhouse: "Greenhouse",
   ashby: "Ashby",
   jsearch: "JSearch",
+  lever: "Lever",
+  adzuna: "Adzuna",
 };
 
 /** "2026-09-29T08:12:00" (UTC when zone-less) -> "29 Sep 2026"; null -> "—". */

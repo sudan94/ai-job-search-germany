@@ -12,13 +12,14 @@ def test_empty_database(client):
     assert body["total"] == 0 and body["german_share"] is None and body["cities"] == [] and body["first_seen_min"] is None
 
 
-def _add(db, n, location, analysis=None, source="arbeitnow"):
+def _add(db, n, location, analysis=None, source="arbeitnow", description=None):
     job = Job(
         external_id=f"barrier:{n}",
         source=source,
         title=f"Dev {n}",
         company="Acme",
         location=location,
+        description=description if description is not None else ((analysis or {}).get("language_evidence") or ""),
         first_seen=datetime(2026, 1, 1, tzinfo=timezone.utc) + timedelta(days=n),
     )
     db.add(job)
@@ -44,6 +45,17 @@ def test_classification_and_counts(client, db):
     assert {q["text"] for q in body["quotes"]} == {"Fluent German (C1) is a must", "Verhandlungssichere Deutschkenntnisse"}
     assert body["cities"][0]["city"] == "Berlin"
     assert body["first_seen_min"] is not None and body["first_seen_max"] is not None
+
+
+def test_paraphrased_evidence_is_not_quoted(client, db):
+    _add(db, 1, "Berlin", dict(german_required=True, language_confidence=0.95, language_evidence="Candidates must speak German"),
+         description="Wir erwarten  fließend Deutsch.")
+    _add(db, 2, "Berlin", dict(german_required=True, language_confidence=0.95, language_evidence="FLUENT german  required"),
+         description="Requirements: fluent German required, plus Python.")
+    db.commit()
+    body = client.get("/api/stats/language-barrier").json()
+    assert body["german"] == 2
+    assert [q["text"] for q in body["quotes"]] == ["FLUENT german  required"]
 
 
 def test_language_class_edges_and_sources(client, db):

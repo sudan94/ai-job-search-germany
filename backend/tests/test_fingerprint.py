@@ -48,3 +48,18 @@ def test_in_city_tail_is_stripped():
 
 def test_remote_tail_is_stripped():
     assert fingerprint("Data Engineer | Remote", "Acme", "Berlin") == fingerprint("Data Engineer", "Acme", "Berlin")
+
+
+@pytest.mark.parametrize("title", ["Data Engineer (remote)", "Data Engineer (Remote)", "Data Engineer - Remote (Germany)",
+                                   "Data Engineer (100% remote)", "Data Engineer [remote]"])
+def test_bracketed_remote_marker_is_stripped(title):
+    assert fingerprint(title, "Acme", "Berlin") == fingerprint("Data Engineer", "Acme", "Berlin")
+
+
+def test_other_brackets_are_kept():
+    assert fingerprint("Data Engineer (Payments)", "Acme", "Berlin") != fingerprint("Data Engineer", "Acme", "Berlin")
+
+
+def test_decomposed_umlaut_city_matches():
+    assert city_of("Köln") == "Köln"
+    assert city_of("München, BAYERN") == "München"
