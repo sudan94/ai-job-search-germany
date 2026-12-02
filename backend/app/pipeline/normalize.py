@@ -58,10 +58,12 @@ def _clean_title(title: str, company_words: list[str]) -> tuple[str, str]:
     """Return (canonical title without board noise, city named in its tail or "")."""
     raw = _TITLE_NOISE.sub(" ", title or "").strip()
     tail_city = ""
-    parts = _TITLE_SEGMENT.split(raw)
-    if len(parts) > 1 and (is_city(parts[-1]) or canonical(parts[-1]) == "remote"):
-        tail_city = city_of(parts[-1]) or ""
-        raw = raw[: raw.rfind(parts[-1])]
+    seps = list(_TITLE_SEGMENT.finditer(raw))
+    if seps:
+        tail = raw[seps[-1].end():]
+        if is_city(tail) or canonical(tail) == "remote":
+            tail_city = city_of(tail) or ""
+            raw = raw[: seps[-1].start()]
     words = canonical(raw).split()
     n = len(company_words)
     if n and words[:n] == company_words and len(words) > n:

@@ -40,3 +40,11 @@ def test_variants_share_fingerprint(a, b):
 @pytest.mark.parametrize("a,b", DIFFERENT)
 def test_distinct_jobs_keep_distinct_fingerprints(a, b):
     assert fingerprint(*a) != fingerprint(*b)
+
+
+def test_in_city_tail_is_stripped():
+    assert fingerprint("Data Engineer in Berlin", "Acme", "Berlin") == fingerprint("Data Engineer", "Acme", "Berlin")
+
+
+def test_remote_tail_is_stripped():
+    assert fingerprint("Data Engineer | Remote", "Acme", "Berlin") == fingerprint("Data Engineer", "Acme", "Berlin")
