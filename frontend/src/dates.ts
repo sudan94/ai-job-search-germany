@@ -14,18 +14,11 @@ export function fromDay(day: string): string | null {
   return day ? `${day}T00:00:00Z` : null;
 }
 
-export function today(): string {
+function today(): string {
   const now = new Date();
   const month = String(now.getMonth() + 1).padStart(2, "0");
   const day = String(now.getDate()).padStart(2, "0");
   return `${now.getFullYear()}-${month}-${day}`;
-}
-
-export function formatDay(value: string | null | undefined): string {
-  const day = toDay(value);
-  if (!day) return "";
-  const [year, month, date] = day.split("-").map(Number);
-  return new Date(year, month - 1, date).toLocaleDateString();
 }
 
 /** A stored UTC timestamp, which SQLite returns without its zone, in local time. */

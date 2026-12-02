@@ -71,10 +71,22 @@ export default function DashboardPage({ refreshKey }: { refreshKey: number }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // A reload started by a newer refreshKey wins; a stale response is dropped.
+    let ignore = false;
+    setError(null);
     api
       .barrier()
-      .then(setData)
-      .catch((err: Error) => setError(err.message));
+      .then((loaded) => {
+        if (ignore) return;
+        setData(loaded);
+        setError(null);
+      })
+      .catch((err: Error) => {
+        if (!ignore) setError(err.message);
+      });
+    return () => {
+      ignore = true;
+    };
   }, [refreshKey]);
 
   if (error) return <Alert severity="error">Could not load the dashboard: {error}</Alert>;

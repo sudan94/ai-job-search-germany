@@ -27,6 +27,7 @@ import DeleteSweepIcon from "@mui/icons-material/DeleteSweep";
 import { api } from "../api";
 import type { Run } from "../types";
 import ConfirmDialog from "../components/ConfirmDialog";
+import PageHeader from "../components/PageHeader";
 
 const STATUS_COLOR: Record<string, "success" | "warning" | "error" | "info"> = {
   success: "success",
@@ -63,165 +64,164 @@ export default function RunsPage({ refreshKey }: { refreshKey: number }) {
     load();
   }, [load, refreshKey]);
 
-  if (loading) {
-    return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>
-        <CircularProgress />
-      </Box>
-    );
-  }
-
   return (
-    <Stack spacing={2}>
+    <Stack spacing={3}>
+      <PageHeader
+        title="Runs"
+        action={
+          runs.length > 0 && (
+            <Button color="error" startIcon={<DeleteSweepIcon />} onClick={() => setClearAllOpen(true)}>
+              Clear run history
+            </Button>
+          )
+        }
+      />
       {error && <Alert severity="error">{error}</Alert>}
       {notice && (
         <Alert severity="success" onClose={() => setNotice(null)}>
           {notice}
         </Alert>
       )}
-      {runs.length === 0 && (
-        <Alert severity="info">No runs yet. Use "Run now" or wait for the daily scan.</Alert>
-      )}
 
-      {runs.length > 0 && (
-        <Stack direction="row" justifyContent="flex-end">
-          <Button
-            size="small"
-            color="error"
-            startIcon={<DeleteSweepIcon />}
-            onClick={() => setClearAllOpen(true)}
-          >
-            Clear run history
-          </Button>
-        </Stack>
-      )}
-
-      <Paper>
-        <TableContainer>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>Started</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell>Trigger</TableCell>
-                <TableCell align="right">Fetched</TableCell>
-                <TableCell align="right">New</TableCell>
-                <TableCell align="right">Seen before</TableCell>
-                <TableCell align="right">Off target</TableCell>
-                <TableCell align="right">German</TableCell>
-                <TableCell align="right">Low similarity</TableCell>
-                <TableCell align="right">Scored</TableCell>
-                <TableCell align="right">Passed</TableCell>
-                <TableCell align="right">Took</TableCell>
-                <TableCell align="right" sx={{ width: 56 }} />
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {runs.map((run) => (
-                <TableRow key={run.id} hover>
-                  <TableCell>{new Date(run.started_at).toLocaleString()}</TableCell>
-                  <TableCell>
-                    <Chip size="small" label={run.status} color={STATUS_COLOR[run.status] ?? "default"} />
-                  </TableCell>
-                  <TableCell>{run.trigger}</TableCell>
-                  <TableCell align="right">{run.fetched}</TableCell>
-                  <TableCell align="right">{run.new_jobs}</TableCell>
-                  <TableCell align="right">{run.duplicates}</TableCell>
-                  <TableCell align="right">{run.details.off_target ?? "—"}</TableCell>
-                  <TableCell align="right">{run.language_dropped}</TableCell>
-                  <TableCell align="right">{run.similarity_dropped}</TableCell>
-                  <TableCell align="right">{run.scored}</TableCell>
-                  <TableCell align="right">{run.passed}</TableCell>
-                  <TableCell align="right">{duration(run)}</TableCell>
-                  <TableCell align="right">
-                    <Tooltip
-                      title={
-                        run.status === "running"
-                          ? "This run is still going"
-                          : `Delete this run and the ${run.new_jobs} job(s) it found`
-                      }
-                    >
-                      <span>
-                        <IconButton
-                          size="small"
-                          disabled={run.status === "running"}
-                          onClick={() => setPendingDelete(run)}
-                        >
-                          <DeleteIcon fontSize="inherit" />
-                        </IconButton>
-                      </span>
-                    </Tooltip>
-                  </TableCell>
+      {loading ? (
+        <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>
+          <CircularProgress />
+        </Box>
+      ) : runs.length === 0 ? (
+        !error && (
+          <Paper variant="outlined" sx={{ py: 6, textAlign: "center" }}>
+            <Typography color="text.secondary">No runs yet</Typography>
+          </Paper>
+        )
+      ) : (
+        <Paper variant="outlined">
+          <TableContainer>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell>Started</TableCell>
+                  <TableCell>Status</TableCell>
+                  <TableCell>Trigger</TableCell>
+                  <TableCell align="right">Fetched</TableCell>
+                  <TableCell align="right">New</TableCell>
+                  <TableCell align="right">Seen before</TableCell>
+                  <TableCell align="right">Off target</TableCell>
+                  <TableCell align="right">German</TableCell>
+                  <TableCell align="right">Low similarity</TableCell>
+                  <TableCell align="right">Scored</TableCell>
+                  <TableCell align="right">Passed</TableCell>
+                  <TableCell align="right">Took</TableCell>
+                  <TableCell align="right" sx={{ width: 56 }} />
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </Paper>
+              </TableHead>
+              <TableBody>
+                {runs.map((run) => (
+                  <TableRow key={run.id} hover>
+                    <TableCell>{new Date(run.started_at).toLocaleString()}</TableCell>
+                    <TableCell>
+                      <Chip size="small" label={run.status} color={STATUS_COLOR[run.status] ?? "default"} />
+                    </TableCell>
+                    <TableCell>{run.trigger}</TableCell>
+                    <TableCell align="right">{run.fetched}</TableCell>
+                    <TableCell align="right">{run.new_jobs}</TableCell>
+                    <TableCell align="right">{run.duplicates}</TableCell>
+                    <TableCell align="right">{run.details.off_target ?? "—"}</TableCell>
+                    <TableCell align="right">{run.language_dropped}</TableCell>
+                    <TableCell align="right">{run.similarity_dropped}</TableCell>
+                    <TableCell align="right">{run.scored}</TableCell>
+                    <TableCell align="right">{run.passed}</TableCell>
+                    <TableCell align="right">{duration(run)}</TableCell>
+                    <TableCell align="right">
+                      <Tooltip
+                        title={
+                          run.status === "running"
+                            ? "Still running"
+                            : `Delete run and its ${run.new_jobs} job(s)`
+                        }
+                      >
+                        <span>
+                          <IconButton
+                            size="small"
+                            disabled={run.status === "running"}
+                            onClick={() => setPendingDelete(run)}
+                          >
+                            <DeleteIcon fontSize="inherit" />
+                          </IconButton>
+                        </span>
+                      </Tooltip>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </Paper>
+      )}
 
-      {runs
-        .filter((run) => run.errors.length > 0 || (run.details.notes ?? []).length > 0)
-        .map((run) => (
-          <Accordion key={`detail-${run.id}`}>
-            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-              <Typography>
-                Run {run.id} · {new Date(run.started_at).toLocaleString()} ·{" "}
-                {run.errors.length > 0 ? `${run.errors.length} error(s)` : "notes"}
-              </Typography>
-            </AccordionSummary>
-            <AccordionDetails>
-              <Stack spacing={1}>
-                {(run.details.notes ?? []).map((note) => (
-                  <Alert key={note} severity="info">
-                    {note}
-                  </Alert>
-                ))}
-                {run.errors.map((message) => (
-                  <Alert key={message} severity="error">
-                    {message}
-                  </Alert>
-                ))}
-                {run.details.per_source && (
-                  <Typography variant="body2" color="text.secondary">
-                    Per source:{" "}
-                    {Object.entries(run.details.per_source)
-                      .map(([name, count]) => `${name} ${count}`)
-                      .join(" · ")}
-                  </Typography>
-                )}
-                {run.details.off_target_reasons &&
-                  Object.keys(run.details.off_target_reasons).length > 0 && (
+      <Stack spacing={1}>
+        {runs
+          .filter((run) => run.errors.length > 0 || (run.details.notes ?? []).length > 0)
+          .map((run) => (
+            <Accordion key={`detail-${run.id}`}>
+              <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                <Typography>
+                  Run {run.id} · {new Date(run.started_at).toLocaleString()} ·{" "}
+                  {run.errors.length > 0 ? `${run.errors.length} error(s)` : "notes"}
+                </Typography>
+              </AccordionSummary>
+              <AccordionDetails>
+                <Stack spacing={1}>
+                  {(run.details.notes ?? []).map((note) => (
+                    <Alert key={note} severity="info">
+                      {note}
+                    </Alert>
+                  ))}
+                  {run.errors.map((message) => (
+                    <Alert key={message} severity="error">
+                      {message}
+                    </Alert>
+                  ))}
+                  {run.details.per_source && (
                     <Typography variant="body2" color="text.secondary">
-                      Title filter dropped {run.details.off_target ?? 0}:{" "}
-                      {Object.entries(run.details.off_target_reasons)
-                        .map(([reason, count]) => `${reason} (${count})`)
+                      Per source:{" "}
+                      {Object.entries(run.details.per_source)
+                        .map(([name, count]) => `${name} ${count}`)
                         .join(" · ")}
                     </Typography>
                   )}
-                <Typography variant="body2" color="text.secondary">
-                  {run.details.model && `Model: ${run.details.model}`}
-                  {run.details.embedding_backend &&
-                    ` · Embeddings: ${run.details.embedding_backend}`}
-                  {run.details.germany_dropped !== undefined &&
-                    ` · Dropped as non-German: ${run.details.germany_dropped}`}
-                  {run.details.off_target !== undefined &&
-                    ` · Off target: ${run.details.off_target}`}
-                  {run.details.similarity_range?.length === 2 &&
-                    ` · Similarity range: ${run.details.similarity_range[0]} to ${run.details.similarity_range[1]}`}
-                </Typography>
-              </Stack>
-            </AccordionDetails>
-          </Accordion>
-        ))}
+                  {run.details.off_target_reasons &&
+                    Object.keys(run.details.off_target_reasons).length > 0 && (
+                      <Typography variant="body2" color="text.secondary">
+                        Title filter dropped {run.details.off_target ?? 0}:{" "}
+                        {Object.entries(run.details.off_target_reasons)
+                          .map(([reason, count]) => `${reason} (${count})`)
+                          .join(" · ")}
+                      </Typography>
+                    )}
+                  <Typography variant="body2" color="text.secondary">
+                    {run.details.model && `Model: ${run.details.model}`}
+                    {run.details.embedding_backend &&
+                      ` · Embeddings: ${run.details.embedding_backend}`}
+                    {run.details.germany_dropped !== undefined &&
+                      ` · Dropped as non-German: ${run.details.germany_dropped}`}
+                    {run.details.off_target !== undefined &&
+                      ` · Off target: ${run.details.off_target}`}
+                    {run.details.similarity_range?.length === 2 &&
+                      ` · Similarity range: ${run.details.similarity_range[0]} to ${run.details.similarity_range[1]}`}
+                  </Typography>
+                </Stack>
+              </AccordionDetails>
+            </Accordion>
+          ))}
+      </Stack>
 
       <ConfirmDialog
         open={pendingDelete !== null}
         title="Delete this run?"
         message={
           pendingDelete
-            ? `The run from ${new Date(pendingDelete.started_at).toLocaleString()} goes, and so do the ` +
-              `${pendingDelete.new_jobs} job(s) it first found - including any you marked applied. ` +
-              "Jobs an earlier run had already seen stay."
+            ? `This run and the ${pendingDelete.new_jobs} job(s) it found will be deleted, ` +
+              "including ones you applied to."
             : ""
         }
         onCancel={() => setPendingDelete(null)}
@@ -237,10 +237,7 @@ export default function RunsPage({ refreshKey }: { refreshKey: number }) {
       <ConfirmDialog
         open={clearAllOpen}
         title="Clear the whole run history?"
-        message={
-          `All ${runs.length} run(s) go, and every job they brought in goes with them. ` +
-          "Jobs stored outside a run stay - delete those on the Jobs tab."
-        }
+        message={`All ${runs.length} run(s) and the jobs they found will be deleted.`}
         confirmLabel="Clear history"
         onCancel={() => setClearAllOpen(false)}
         onConfirm={async () => {

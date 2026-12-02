@@ -110,7 +110,7 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
             <Box sx={{ flexGrow: 1 }}>
               <Typography variant="h6">{job.title}</Typography>
               <Typography color="text.secondary">
-                {job.company} · {job.location || "location not given"} ·{" "}
+                {job.company} · {job.location || "No location"} ·{" "}
                 {job.publisher ? `${job.publisher} (via JSearch)` : job.source}
               </Typography>
             </Box>
@@ -160,18 +160,15 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
               Tracking
             </Typography>
             <Stack spacing={2}>
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "center" }}>
-                <TextField
-                  label="Applied on"
-                  type="date"
-                  size="small"
-                  InputLabelProps={{ shrink: true }}
-                  value={toDay(application.applied_date) ?? ""}
-                  onChange={(event) =>
-                    track("applied_date", { applied_date: fromDay(event.target.value) })
-                  }
-                />
-              </Stack>
+              <TextField
+                label="Applied on"
+                type="date"
+                size="small"
+                InputLabelProps={{ shrink: true }}
+                value={toDay(application.applied_date) ?? ""}
+                onChange={(event) => track("applied_date", { applied_date: fromDay(event.target.value) })}
+                sx={{ alignSelf: "flex-start" }}
+              />
               <TextField
                 label="Notes"
                 multiline
@@ -182,7 +179,6 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
                 onBlur={() => {
                   if (notes !== (application.notes ?? "")) track("notes", { notes });
                 }}
-                placeholder="What you sent, salary discussed, anything to remember."
               />
             </Stack>
           </Box>
@@ -202,7 +198,7 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
                     track("log", { log }).then(() => setLog(""));
                   }
                 }}
-                placeholder="Add an entry, e.g. 'Phone screen with Anna on Tuesday'"
+                placeholder="Add an entry"
               />
               <Button
                 disabled={!log.trim() || busy !== null}
@@ -213,7 +209,7 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
             </Stack>
             {job.events.length === 0 ? (
               <Typography variant="body2" color="text.secondary">
-                Nothing yet. Status changes and entries you add appear here.
+                No entries yet
               </Typography>
             ) : (
               <Stack spacing={0.75}>
@@ -295,7 +291,7 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
                 {analysis.german_required === null ? "unknown" : analysis.german_required ? "yes" : "no"}
                 {analysis.language_confidence !== null &&
                   ` · confidence ${(analysis.language_confidence * 100).toFixed(0)}%`}
-                {analysis.detected_language && ` · JD detected as ${analysis.detected_language}`}
+                {analysis.detected_language && ` · posting in ${analysis.detected_language}`}
               </Typography>
               {analysis.language_evidence && (
                 <Typography variant="caption" color="text.secondary" sx={{ fontStyle: "italic" }}>
@@ -332,7 +328,7 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
               overflow: "auto",
             }}
           >
-            {job.description || "This source gave no description text."}
+            {job.description || "No description"}
           </Typography>
         </Stack>
       )}

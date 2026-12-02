@@ -18,6 +18,11 @@ export const theme = createTheme({
   components: {
     MuiTableCell: { styleOverrides: { root: { paddingTop: 10, paddingBottom: 10 } } },
     MuiButton: { defaultProps: { disableElevation: true } },
+    // Accordions follow the one card style: outlined, no divider line, no jump on open.
+    MuiAccordion: {
+      defaultProps: { variant: "outlined", disableGutters: true },
+      styleOverrides: { root: { "&::before": { display: "none" } } },
+    },
   },
 });
 

@@ -80,7 +80,7 @@ export default function App() {
     try {
       await api.triggerRun();
       setRunning(true);
-      setMessage({ text: "Run started. This can take a few minutes.", severity: "info" });
+      setMessage({ text: "Run started.", severity: "info" });
       pollRun();
     } catch (error) {
       setMessage({ text: (error as Error).message, severity: "error" });
@@ -91,7 +91,12 @@ export default function App() {
 
   return (
     <Box sx={{ minHeight: "100vh", bgcolor: "background.default" }}>
-      <AppBar position="static" color="default" elevation={1}>
+      <AppBar
+        position="static"
+        color="inherit"
+        elevation={0}
+        sx={{ borderBottom: 1, borderColor: "divider" }}
+      >
         <Toolbar sx={{ gap: 2 }}>
           <Typography variant="h6" sx={{ fontWeight: 700 }}>
             Job Portal
