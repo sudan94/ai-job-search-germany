@@ -4,7 +4,7 @@ import { GERMANY_OUTLINE } from "./germanyOutline";
 export const LANGUAGE_COLORS = {
   german: "#E0662F",
   english: "#2F6FD6",
-  unknown: "#B4B4B4",
+  unknown: "#A3A3A3",
 } as const;
 
 /** The map's SVG viewBox. */
