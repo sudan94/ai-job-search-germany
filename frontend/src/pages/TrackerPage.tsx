@@ -6,20 +6,17 @@ import {
   LinearProgress,
   Paper,
   Stack,
-  Tooltip,
   Typography,
 } from "@mui/material";
-import NotificationsActiveIcon from "@mui/icons-material/NotificationsActive";
 
 import { api } from "../api";
 import { STATUS_LABELS, type Job, type Stats, type Status } from "../types";
 import { scoreColor } from "../theme";
-import { daysSince, formatDay, isDue } from "../dates";
+import { daysSince } from "../dates";
 import JobDrawer from "../components/JobDrawer";
 
 /** The statuses that make up an application's life after triage. */
 const COLUMNS: { status: Status; hint: string }[] = [
-  { status: "interested", hint: "Worth applying to" },
   { status: "applied", hint: "Sent, waiting to hear back" },
   { status: "rejected", hint: "The company said no" },
 ];
@@ -38,7 +35,6 @@ function JobCard({
   onOpen: () => void;
 }) {
   const application = job.application;
-  const due = application.status !== "rejected" && isDue(application.follow_up_date);
   const appliedAgo = daysSince(application.applied_date);
 
   return (
@@ -53,7 +49,6 @@ function JobCard({
       sx={{
         p: 1.5,
         cursor: "grab",
-        borderColor: due ? "warning.main" : undefined,
         "&:hover": { bgcolor: "action.hover" },
       }}
     >
@@ -75,22 +70,6 @@ function JobCard({
         {appliedAgo !== null && (
           <Typography variant="caption" color="text.secondary">
             Applied {appliedAgo === 0 ? "today" : `${appliedAgo}d ago`}
-          </Typography>
-        )}
-        {application.follow_up_date && application.status !== "rejected" && (
-          <Tooltip title="Follow-up date">
-            <Chip
-              size="small"
-              icon={<NotificationsActiveIcon />}
-              color={due ? "warning" : "default"}
-              variant={due ? "filled" : "outlined"}
-              label={formatDay(application.follow_up_date)}
-            />
-          </Tooltip>
-        )}
-        {application.contact && (
-          <Typography variant="caption" color="text.secondary" noWrap title={application.contact}>
-            {application.contact}
           </Typography>
         )}
       </Stack>
@@ -136,13 +115,6 @@ export default function TrackerPage({ refreshKey }: Props) {
     const groups: Record<string, Job[]> = {};
     COLUMNS.forEach((column) => (groups[column.status] = []));
     jobs.forEach((job) => groups[job.application.status]?.push(job));
-    // Anything due for a follow-up floats to the top of its column.
-    Object.values(groups).forEach((group) =>
-      group.sort(
-        (a, b) =>
-          Number(isDue(b.application.follow_up_date)) - Number(isDue(a.application.follow_up_date)),
-      ),
-    );
     return groups;
   }, [jobs]);
 
@@ -169,16 +141,9 @@ export default function TrackerPage({ refreshKey }: Props) {
     <Stack spacing={2}>
       <Typography variant="body2" color="text.secondary">
         Your applications after triage. Drag a card to another column to change its status, or
-        click it to set dates, a contact and notes. Mark jobs "Interested" on the Jobs tab to bring
-        them here.
+        click it to set the applied date and notes.
       </Typography>
 
-      {stats && stats.follow_ups_due > 0 && (
-        <Alert severity="warning" icon={<NotificationsActiveIcon />}>
-          {stats.follow_ups_due} follow-up{stats.follow_ups_due === 1 ? " is" : "s are"} due. They
-          are highlighted and sorted to the top of their column.
-        </Alert>
-      )}
       {error && <Alert severity="error">{error}</Alert>}
       {loading && <LinearProgress />}
 

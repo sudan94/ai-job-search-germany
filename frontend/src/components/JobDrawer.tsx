@@ -21,7 +21,7 @@ import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { api, type TrackingUpdate } from "../api";
 import { STATUSES, STATUS_LABELS, type JobDetail, type TimelineEvent } from "../types";
 import { scoreColor, statusColor } from "../theme";
-import { addDays, formatDay, formatInstant, fromDay, isDue, toDay } from "../dates";
+import { formatInstant, fromDay, toDay } from "../dates";
 
 interface Props {
   jobId: number | null;
@@ -46,7 +46,6 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
-  const [contact, setContact] = useState("");
   const [log, setLog] = useState("");
 
   const load = useCallback(async (id: number) => {
@@ -56,7 +55,6 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
       const detail = await api.job(id);
       setJob(detail);
       setNotes(detail.application.notes ?? "");
-      setContact(detail.application.contact ?? "");
     } catch (loadError) {
       setError((loadError as Error).message);
     } finally {
@@ -92,10 +90,6 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
 
   const analysis = job?.analysis;
   const application = job?.application;
-  const followUpDue =
-    application &&
-    isDue(application.follow_up_date) &&
-    (application.status === "applied" || application.status === "interested");
 
   return (
     <Drawer
@@ -161,13 +155,6 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
             ))}
           </Stack>
 
-          {followUpDue && (
-            <Alert severity="warning">
-              Follow-up due {formatDay(application.follow_up_date)}. Chase it, then set the next date
-              or clear it.
-            </Alert>
-          )}
-
           <Box>
             <Typography variant="subtitle1" gutterBottom>
               Tracking
@@ -184,50 +171,7 @@ export default function JobDrawer({ jobId, onClose, onChanged, llmEnabled, passM
                     track("applied_date", { applied_date: fromDay(event.target.value) })
                   }
                 />
-                <TextField
-                  label="Follow up on"
-                  type="date"
-                  size="small"
-                  InputLabelProps={{ shrink: true }}
-                  value={toDay(application.follow_up_date) ?? ""}
-                  onChange={(event) =>
-                    track("follow_up", { follow_up_date: fromDay(event.target.value) })
-                  }
-                />
-                <Stack direction="row" spacing={0.5}>
-                  {[3, 7, 14].map((days) => (
-                    <Button
-                      key={days}
-                      size="small"
-                      disabled={busy !== null}
-                      onClick={() => track("follow_up", { follow_up_date: fromDay(addDays(days)) })}
-                    >
-                      +{days}d
-                    </Button>
-                  ))}
-                  {application.follow_up_date && (
-                    <Button
-                      size="small"
-                      color="inherit"
-                      disabled={busy !== null}
-                      onClick={() => track("follow_up", { follow_up_date: null })}
-                    >
-                      Clear
-                    </Button>
-                  )}
-                </Stack>
               </Stack>
-              <TextField
-                label="Contact"
-                size="small"
-                fullWidth
-                value={contact}
-                onChange={(event) => setContact(event.target.value)}
-                onBlur={() => {
-                  if (contact !== (application.contact ?? "")) track("contact", { contact });
-                }}
-                placeholder="Recruiter or hiring manager, email, phone"
-              />
               <TextField
                 label="Notes"
                 multiline

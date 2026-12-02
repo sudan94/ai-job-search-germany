@@ -29,7 +29,6 @@ import {
   FormControlLabel,
 } from "@mui/material";
 import LanguageIcon from "@mui/icons-material/Language";
-import NotificationsActiveIcon from "@mui/icons-material/NotificationsActive";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import DeleteIcon from "@mui/icons-material/Delete";
 import DeleteSweepIcon from "@mui/icons-material/DeleteSweep";
@@ -37,7 +36,6 @@ import DeleteSweepIcon from "@mui/icons-material/DeleteSweep";
 import { api } from "../api";
 import { STATUSES, STATUS_LABELS, type Job, type Stats, type Status } from "../types";
 import { scoreColor, statusColor } from "../theme";
-import { formatDay, isDue } from "../dates";
 import JobDrawer from "../components/JobDrawer";
 import ConfirmDialog from "../components/ConfirmDialog";
 
@@ -53,12 +51,11 @@ export default function JobsPage({ refreshKey }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
 
-  const [statuses, setStatuses] = useState<Status[]>(["new", "interested"]);
+  const [statuses, setStatuses] = useState<Status[]>(["new"]);
   const [minScore, setMinScore] = useState<number | "">("");
   // Whether the view opens on matches only is a setting. Everything a run
   // collected but has not scored yet is still in the table behind this switch.
   const [matchesOnly, setMatchesOnly] = useState(true);
-  const [followUpsOnly, setFollowUpsOnly] = useState(false);
   const [passMark, setPassMark] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [remoteOnly, setRemoteOnly] = useState(false);
@@ -93,7 +90,6 @@ export default function JobsPage({ refreshKey }: Props) {
           status: statuses.length ? statuses : undefined,
           min_score: matchesOnly ? Math.max(passMark, threshold ?? 0) : threshold,
           search: search || undefined,
-          follow_up_due: followUpsOnly || undefined,
           remote_only: remoteOnly || undefined,
           sort,
           order,
@@ -114,7 +110,6 @@ export default function JobsPage({ refreshKey }: Props) {
     statuses,
     minScore,
     matchesOnly,
-    followUpsOnly,
     passMark,
     search,
     remoteOnly,
@@ -139,7 +134,6 @@ export default function JobsPage({ refreshKey }: Props) {
   const showOnly = (status: Status) => {
     setStatuses([status]);
     setMatchesOnly(false);
-    setFollowUpsOnly(false);
     setPage(0);
   };
 
@@ -162,29 +156,6 @@ export default function JobsPage({ refreshKey }: Props) {
       {stats && !stats.llm_enabled && (
         <Alert severity="warning">
           OPENAI_API_KEY is not set, so jobs are collected and ranked but not scored.
-        </Alert>
-      )}
-
-      {stats && stats.follow_ups_due > 0 && (
-        <Alert
-          severity="warning"
-          icon={<NotificationsActiveIcon />}
-          action={
-            <Button
-              color="inherit"
-              size="small"
-              onClick={() => {
-                setFollowUpsOnly(true);
-                setStatuses([]);
-                setMatchesOnly(false);
-                setPage(0);
-              }}
-            >
-              Show
-            </Button>
-          }
-        >
-          {stats.follow_ups_due} follow-up{stats.follow_ups_due === 1 ? "" : "s"} due.
         </Alert>
       )}
 
@@ -290,19 +261,6 @@ export default function JobsPage({ refreshKey }: Props) {
               />
             }
             label={`Matches only (${passMark ?? "…"}+)`}
-          />
-
-          <FormControlLabel
-            control={
-              <Switch
-                checked={followUpsOnly}
-                onChange={(event) => {
-                  setFollowUpsOnly(event.target.checked);
-                  setPage(0);
-                }}
-              />
-            }
-            label="Follow-ups due"
           />
 
           <FormControlLabel
@@ -442,16 +400,6 @@ export default function JobsPage({ refreshKey }: Props) {
                         label={STATUS_LABELS[job.application.status] ?? job.application.status}
                         color={statusColor[job.application.status] ?? "default"}
                       />
-                      {job.application.follow_up_date &&
-                        (job.application.status === "applied" ||
-                          job.application.status === "interested") && (
-                          <Tooltip title={`Follow up ${formatDay(job.application.follow_up_date)}`}>
-                            <NotificationsActiveIcon
-                              fontSize="small"
-                              color={isDue(job.application.follow_up_date) ? "warning" : "disabled"}
-                            />
-                          </Tooltip>
-                        )}
                     </Stack>
                   </TableCell>
                   <TableCell align="right">
@@ -528,8 +476,8 @@ export default function JobsPage({ refreshKey }: Props) {
         open={clearAllOpen}
         title="Delete every job?"
         message={
-          `All ${stats?.total_jobs ?? 0} stored jobs go, including the ones you marked applied or ` +
-          "interested, with their scores and tracking history. The run history stays - clear that on the Runs tab."
+          `All ${stats?.total_jobs ?? 0} stored jobs go, including the ones you marked applied, ` +
+          "with their scores and tracking history. The run history stays - clear that on the Runs tab."
         }
         confirmLabel="Delete everything"
         onCancel={() => setClearAllOpen(false)}

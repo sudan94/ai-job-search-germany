@@ -21,20 +21,6 @@ export function today(): string {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
-export function addDays(days: number, from: string = today()): string {
-  const [year, month, day] = from.split("-").map(Number);
-  const date = new Date(year, month - 1, day + days);
-  const mm = String(date.getMonth() + 1).padStart(2, "0");
-  const dd = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${mm}-${dd}`;
-}
-
-/** Due today or earlier. */
-export function isDue(value: string | null | undefined): boolean {
-  const day = toDay(value);
-  return day !== null && day <= today();
-}
-
 export function formatDay(value: string | null | undefined): string {
   const day = toDay(value);
   if (!day) return "";

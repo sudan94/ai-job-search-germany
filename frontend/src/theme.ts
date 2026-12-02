@@ -23,7 +23,7 @@ export const theme = createTheme({
 
 /**
  * Score colour is the fastest signal in the table, so keep the bands obvious.
- * The bands follow the configured pass mark: below it is red, from it up to
+ * The bands track the configured pass mark: below it is red, from it up to
  * 15 points above is amber, and anything higher is green.
  */
 export function scoreColor(
@@ -44,6 +44,5 @@ export const statusColor: Record<
   applied: "success",
   system_rejected: "default",
   rejected: "error",
-  interested: "primary",
   ignored: "default",
 };

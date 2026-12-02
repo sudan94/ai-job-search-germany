@@ -3,7 +3,6 @@ export type Status =
   | "applied"
   | "system_rejected"
   | "rejected"
-  | "interested"
   | "ignored";
 
 /** In the order the user thinks about them. */
@@ -12,7 +11,6 @@ export const STATUSES: Status[] = [
   "applied",
   "system_rejected",
   "rejected",
-  "interested",
   "ignored",
 ];
 
@@ -21,7 +19,6 @@ export const STATUS_LABELS: Record<Status, string> = {
   applied: "Applied",
   system_rejected: "Rejected by system",
   rejected: "Rejected",
-  interested: "Interested",
   ignored: "Ignored",
 };
 
@@ -44,8 +41,6 @@ export interface Analysis {
 export interface ApplicationInfo {
   status: Status;
   applied_date: string | null;
-  follow_up_date: string | null;
-  contact: string;
   notes: string;
   status_changed_at: string | null;
   updated_at: string | null;
@@ -162,7 +157,6 @@ export interface Stats {
   total_jobs: number;
   by_status: Record<string, number>;
   passing: number;
-  follow_ups_due: number;
   last_run: Run | null;
   llm_enabled: boolean;
   has_cv: boolean;
