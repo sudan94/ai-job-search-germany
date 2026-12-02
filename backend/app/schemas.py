@@ -280,3 +280,38 @@ class HealthOut(BaseModel):
     llm_enabled: bool
     scheduler_running: bool
     next_run: datetime | None = None
+
+
+class BarrierCity(BaseModel):
+    city: str
+    lat: float
+    lon: float
+    german: int
+    english: int
+    unknown: int
+
+
+class BarrierQuote(BaseModel):
+    text: str
+    title: str
+    company: str
+
+
+class BarrierSource(BaseModel):
+    name: str
+    count: int
+
+
+class BarrierOut(BaseModel):
+    total: int
+    german: int
+    english: int
+    unknown: int
+    #: german / (german + english); None when there is nothing to divide.
+    german_share: float | None
+    no_city: int
+    cities: list[BarrierCity]
+    quotes: list[BarrierQuote]
+    sources: list[BarrierSource]
+    first_seen_min: datetime | None
+    first_seen_max: datetime | None
