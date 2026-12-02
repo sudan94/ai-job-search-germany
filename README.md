@@ -15,9 +15,10 @@ applications.
   skills.
 - **English-only filter:** jobs that require German are detected and set aside, with the reason.
 - **Smart filters:** Germany-only, job-title filters (seniority, stack) and a minimum score you set.
-- **Application tracking:** statuses, applied date, follow-up reminders, contact, notes and a
-  timeline for every job.
-- **Tracker board:** drag jobs between Interested, Applied and Rejected.
+- **German-language dashboard:** the first page shows how many jobs require German, by city and
+  by source, with quotes from the postings.
+- **Application tracking:** statuses, applied date, notes and a timeline for every job.
+- **Tracker board:** drag jobs between Applied and Rejected.
 - **Runs daily on its own:** a built-in scheduler scans every morning.
 
 ## How it works
@@ -30,13 +31,12 @@ job sources → remove duplicates → Germany filter → title filter → German
 The free filters run first, so the AI only scores jobs that are worth it. Each run stops once it
 has enough good matches, which keeps the OpenAI cost to a few cents a day.
 
-Every job gets one of six statuses:
+Every job gets one of five statuses:
 
 | Status | Meaning |
 | --- | --- |
 | New | Found and not reviewed yet |
 | Rejected by system | Needs German, or scored below your minimum |
-| Interested | Worth applying to |
 | Applied | Application sent |
 | Rejected | The company said no |
 | Ignored | Not for you |
@@ -90,8 +90,19 @@ docker compose down               # stop (your data is kept)
 2. **Settings tab:** set your keywords, locations and minimum score, and switch on the sources
    you want.
 3. **Run now:** press the button at the top. The first run takes a minute or two.
-4. **Jobs tab:** click a job to see its score and details, and mark it Interested or Applied.
-5. **Tracker tab:** follow your applications and set follow-up dates.
+4. **Jobs tab:** click a job to see its score and details, and mark it Applied or Ignored.
+5. **Tracker tab:** follow your applications.
 
 After that, it runs by itself every day at 09:00 (Berlin time). You can change the time in
 Settings.
+
+## Updating
+
+```bash
+git pull && docker compose up -d --build
+```
+
+The first start after an update runs a few one-off data migrations, each only once. They
+re-fingerprint jobs, remove duplicate copies and delete jobs still marked Interested (that status
+is gone). The backend logs show each one, for example
+`Applied migration 2026-12-collapse-duplicates: 12 rows`.
