@@ -48,6 +48,19 @@ class AnalysisStage:
     ERROR = "error"
 
 
+class DismissedJob(Base):
+    """Flag left behind when I delete a job, so the next fetch skips it."""
+
+    __tablename__ = "dismissed_job"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    external_id: Mapped[str] = mapped_column(String(255), index=True)
+    fingerprint: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
+    title: Mapped[str] = mapped_column(String(512), default="")
+    company: Mapped[str] = mapped_column(String(255), default="")
+    dismissed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class Job(Base):
     __tablename__ = "job"
 

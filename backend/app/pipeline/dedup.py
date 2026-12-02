@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Application, Job, JobStatus
+from app.models import Application, DismissedJob, Job, JobStatus
 from app.pipeline.normalize import content_fingerprint, make_external_id, to_job
 from app.sources.base import RawJob
 
@@ -60,6 +60,16 @@ def store_new_jobs(db: Session, raws: list[RawJob], *, run_id: int | None = None
     ).scalars().all()
     known_ids = {job.external_id for job in seen_before}
     known_fingerprints = {job.fingerprint for job in seen_before if job.fingerprint}
+
+    # Postings I deleted by hand stay gone.
+    dismissed = db.execute(
+        select(DismissedJob).where(
+            DismissedJob.external_id.in_(list(batch))
+            | DismissedJob.fingerprint.in_(list(seen_fingerprints))
+        )
+    ).scalars().all()
+    known_ids |= {d.external_id for d in dismissed}
+    known_fingerprints |= {d.fingerprint for d in dismissed if d.fingerprint}
 
     now = datetime.now(timezone.utc)
     for job in seen_before:

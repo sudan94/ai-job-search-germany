@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.db import get_db
 from app.llm import LLMUnavailable
-from app.models import Application, ApplicationEvent, Job, JobAnalysis, JobStatus, change_status
+from app.models import Application, ApplicationEvent, DismissedJob, Job, JobAnalysis, JobStatus, change_status
+from app.pipeline.normalize import fingerprint
 from app.pipeline.run import rescore_job
 from app.schemas import (
     ApplicationOut,
@@ -226,6 +227,15 @@ def delete_all_jobs(
 @router.delete("/{job_id}", status_code=204, response_class=Response)
 def delete_job(job_id: int, db: Session = Depends(get_db)) -> Response:
     job = _get_job(db, job_id)
+    # Leave a flag so the next fetch does not bring the posting back.
+    db.add(
+        DismissedJob(
+            external_id=job.external_id,
+            fingerprint=job.fingerprint or fingerprint(job.title, job.company, job.location),
+            title=job.title,
+            company=job.company,
+        )
+    )
     db.delete(job)
     db.commit()
     return Response(status_code=204)
